@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101311">
+<meta name="theme-color" content="#ff7a00">
 <title>PUSHBIKE TIMER FOR TRAINING</title>
 <style>
 :root{--bg:#ffffff;--ink:#171717;--muted:#707070;--orange:#ff7a00;--line:#e5e5e5}
@@ -42,7 +42,7 @@ nav button{border:0;background:transparent;color:var(--muted);font-size:11px;pad
  <div class="row" style="border-bottom:1px solid var(--line);padding:16px 0;margin-top:10px"><b>Rekam video</b><input id="record" type="checkbox" style="width:24px;height:24px"></div>
  <div class="row" style="padding:13px 0"><span class="small">Bluetooth delay</span><button onclick="adjustDelay(-10)">−</button><b id="delay">+0ms</b><button onclick="adjustDelay(10)">＋</button></div>
  <button class="primary" id="timerStart" onclick="toggleTimer()">START</button>
- <p class="hint">Suara gate pushbike yang sama digunakan untuk Basic, Final, Semi-final, dan BMX. Pilih Silent jika ingin memulai tanpa suara.</p>
+ <p class="hint">Suara gate diputar sampai selesai, baru stopwatch berjalan. Pilih Silent untuk mulai tanpa suara. Pilihan musik saat melaju belum memutar audio pada versi ini.</p>
 </section>
 <section id="practice" class="panel">
  <div class="small">INTERVAL</div><h1>Interval training</h1>
@@ -86,12 +86,35 @@ $('today').textContent=new Date().toLocaleDateString('id-ID',{year:'numeric',mon
 function fmt(n){return String(n).padStart(2,'0')}
 function showClock(){ $('clock').textContent=fmt(Math.floor(elapsed/60))+'.'+fmt(Math.floor(elapsed%60));}
 function beginStopwatch(){startedAt=Date.now();timerInt=setInterval(()=>{let v=elapsed+(Date.now()-startedAt)/1000;$('clock').textContent=fmt(Math.floor(v/60))+'.'+fmt(Math.floor(v%60));},40);$('timerStart').textContent='STOP';}
-async function playStartThenRun(){if(timerStarting)return;timerStarting=true;$('timerStart').disabled=true;const selectedSound=document.querySelector('#startSounds button.active')?.dataset.value;if(elapsed===0 && selectedSound!=='Silent'){
- try{startAudio.pause();startAudio.currentTime=0;await startAudio.play();await new Promise((resolve,reject)=>{const done=()=>{cleanup();resolve();};const failed=()=>{cleanup();reject(new Error('Audio start tidak dapat diputar.'));};const cleanup=()=>{startAudio.removeEventListener('ended',done);startAudio.removeEventListener('error',failed);};startAudio.addEventListener('ended',done,{once:true});startAudio.addEventListener('error',failed,{once:true});});}
- catch(e){alert('Suara start tidak berhasil diputar. Stopwatch akan dimulai sekarang.');}
+async function playStartThenRun(){
+ if(timerStarting || timerInt)return;
+ timerStarting=true;
+ const startButton=$('timerStart');
+ startButton.disabled=true;
+ startButton.textContent='MENUNGGU SUARA...';
+ try{
+  startAudio.pause();startAudio.currentTime=0;
+  await new Promise(async (resolve,reject)=>{
+   let settled=false;
+   const finish=(fn,value)=>{if(settled)return;settled=true;startAudio.removeEventListener('ended',onEnded);startAudio.removeEventListener('error',onError);fn(value);};
+   const onEnded=()=>finish(resolve);
+   const onError=()=>finish(reject,new Error('File suara tidak dapat diputar.'));
+   startAudio.addEventListener('ended',onEnded);
+   startAudio.addEventListener('error',onError);
+   try{await startAudio.play();}catch(err){finish(reject,err);}
+  });
+  timerStarting=false;startButton.disabled=false;beginStopwatch();
+ }catch(error){
+  timerStarting=false;startButton.disabled=false;startButton.textContent='ULANGI START';
+  alert('Suara start gagal diputar. Periksa file sounds/start.mp3. Stopwatch tidak dijalankan.');
  }
- timerStarting=false;$('timerStart').disabled=false;beginStopwatch();}
-function toggleTimer(){if(timerStarting)return;if(timerInt){clearInterval(timerInt);timerInt=null;elapsed+=(Date.now()-startedAt)/1000;showClock();$('timerStart').textContent='LANJUT';results.unshift({time:elapsed.toFixed(2),date:new Date().toLocaleString('id-ID')});localStorage.setItem('pbt_results',JSON.stringify(results));renderResults();}else if(elapsed===0 && document.querySelector('#startSounds button.active')?.dataset.value!=='Silent'){playStartThenRun();}else{beginStopwatch();}}
+}
+function toggleTimer(){
+ if(timerStarting)return;
+ if(timerInt){clearInterval(timerInt);timerInt=null;elapsed+=(Date.now()-startedAt)/1000;showClock();$('timerStart').textContent='LANJUT';results.unshift({time:elapsed.toFixed(2),date:new Date().toLocaleString('id-ID')});localStorage.setItem('pbt_results',JSON.stringify(results));renderResults();}
+ else if(elapsed===0 && document.querySelector('#startSounds button.active')?.dataset.value!=='Silent'){playStartThenRun();}
+ else{beginStopwatch();}
+}
 function chooseRider(){let n=prompt('Nama pembalap:');if(n)$('rider').innerHTML=n+' <button style="font-size:14px;border:1px solid;border-radius:20px;background:none;padding:8px" onclick="chooseRider()">Ganti</button>';}
 function adjustDelay(v){delay=Math.max(-500,Math.min(500,delay+v));$('delay').textContent=(delay>=0?'+':'')+delay+'ms';$('delay2').textContent=$('delay').textContent;}
 function changeVal(k,v){if(k==='ride')ride=Math.max(5,ride+v);if(k==='rest')rest=Math.max(0,rest+v);if(k==='rounds')rounds=Math.max(1,rounds+v);$('rideVal').textContent=ride;$('restVal').textContent=rest;$('roundVal').textContent=rounds;$('total').textContent=fmt(Math.floor((ride*rounds+rest*(rounds-1))/60))+':'+fmt((ride*rounds+rest*(rounds-1))%60);$('roundText').textContent='Putaran '+pRound+'/'+rounds;if(!pRunning){pRemaining=ride;$('practiceClock').textContent='00:'+fmt(ride);}}
