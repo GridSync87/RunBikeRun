@@ -18,6 +18,7 @@ label{display:block;font-size:13px;color:var(--muted);font-weight:750;margin:17p
 .segment button{flex:1;white-space:nowrap;border:0;background:transparent;border-radius:25px;padding:12px 10px;font-weight:750;color:var(--ink)}
 .segment button.active{background:var(--orange);color:var(--ink)}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
+.timer-actions{display:flex;gap:10px;align-items:stretch}.timer-actions .primary{flex:1;width:auto}.reset-btn{margin-top:22px;padding:16px 18px;border:2px solid var(--ink);border-radius:20px;background:#fff;color:var(--ink);font-weight:900;font-size:16px;letter-spacing:.04em}.reset-btn:active{background:#eee}
 .primary{width:100%;border:0;border-radius:24px;background:var(--orange);color:var(--ink);font-size:26px;font-weight:950;letter-spacing:.08em;padding:22px;margin-top:22px;box-shadow:0 5px 0 #c65e00}
 .card{background:white;border:1px solid var(--line);border-radius:24px;padding:17px;margin:14px 0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -41,21 +42,21 @@ nav button{border:0;background:transparent;color:var(--muted);font-size:11px;pad
  <label>MUSIK SAAT MELAJU</label><div class="segment" id="rideMusic"><button class="active" data-value="None">None</button><button data-value="Speed">Speed</button><button data-value="Rock">Rock</button><button data-value="8-bit">8-bit</button></div>
  <div class="row" style="border-bottom:1px solid var(--line);padding:16px 0;margin-top:10px"><b>Rekam video</b><input id="record" type="checkbox" style="width:24px;height:24px"></div>
  <div class="row" style="padding:13px 0"><span class="small">Bluetooth delay</span><button onclick="adjustDelay(-10)">−</button><b id="delay">+0ms</b><button onclick="adjustDelay(10)">＋</button></div>
- <button class="primary" id="timerStart" onclick="toggleTimer()">START</button>
- <p class="hint">Suara gate diputar sampai selesai, baru stopwatch berjalan. Pilih Silent untuk mulai tanpa suara. Pilihan musik saat melaju belum memutar audio pada versi ini.</p>
+ <div class="timer-actions"><button class="primary" id="timerStart" onclick="toggleTimer()">START</button><button class="reset-btn" id="timerReset" onclick="resetTimer()">RESET</button></div>
+ <p class="hint">Format stopwatch: menit:detik.perseratus detik. Suara gate diputar sampai selesai, baru stopwatch berjalan. Tombol RESET mengembalikan waktu ke nol.</p>
 </section>
 <section id="practice" class="panel">
  <div class="small">INTERVAL</div><h1>Interval training</h1>
  <div class="card"><div class="grid3">
-  <div class="metric"><span class="small">Ride</span><strong id="rideVal">20</strong><small>detik</small><button onclick="changeVal('ride',-5)">−</button><button onclick="changeVal('ride',5)">＋</button></div>
-  <div class="metric"><span class="small">Rest</span><strong id="restVal">40</strong><small>detik</small><button onclick="changeVal('rest',-5)">−</button><button onclick="changeVal('rest',5)">＋</button></div>
+  <div class="metric"><span class="small">Ride (detik)</span><strong id="rideVal">20</strong><small>detik</small><button onclick="changeVal('ride',-1)">−</button><button onclick="changeVal('ride',1)">＋</button></div>
+  <div class="metric"><span class="small">Rest (detik)</span><strong id="restVal">40</strong><small>detik</small><button onclick="changeVal('rest',-1)">−</button><button onclick="changeVal('rest',1)">＋</button></div>
   <div class="metric"><span class="small">Rounds</span><strong id="roundVal">8</strong><small>putaran</small><button onclick="changeVal('rounds',-1)">−</button><button onclick="changeVal('rounds',1)">＋</button></div>
  </div></div>
  <div class="row"><b>Total latihan</b><b id="total">07:20</b></div><div class="progress"><div id="bar"></div></div>
  <label>MUSIK SAAT LATIHAN</label><div class="segment" id="practiceMusic"><button class="active" data-value="Off">Off</button><button data-value="Metronome">Metronome</button><button data-value="Upbeat">Upbeat</button></div>
  <div class="row" style="padding:13px 0"><span class="small">Bluetooth delay</span><button onclick="adjustDelay(-10)">−</button><b id="delay2">+0ms</b><button onclick="adjustDelay(10)">＋</button></div>
  <div class="card" style="text-align:center"><div class="small" id="phase">SIAP LATIHAN</div><div id="practiceClock" style="font-size:64px;font-weight:900">00:20</div><div class="small" id="roundText">Putaran 0/8</div></div>
- <button class="primary" id="practiceStart" onclick="togglePractice()">START</button>
+ <div class="timer-actions"><button class="primary" id="practiceStart" onclick="togglePractice()">START</button><button class="reset-btn" id="practiceReset" onclick="resetPractice()">RESET</button></div>
 </section>
 <section id="results" class="panel">
  <h1>Results</h1><p class="small">Riwayat waktu stopwatch tersimpan di perangkat ini.</p>
@@ -84,8 +85,9 @@ const startAudio=new Audio('sounds/start.mp3');
 startAudio.preload='auto';
 $('today').textContent=new Date().toLocaleDateString('id-ID',{year:'numeric',month:'2-digit',day:'2-digit'});
 function fmt(n){return String(n).padStart(2,'0')}
-function showClock(){ $('clock').textContent=fmt(Math.floor(elapsed/60))+'.'+fmt(Math.floor(elapsed%60));}
-function beginStopwatch(){startedAt=Date.now();timerInt=setInterval(()=>{let v=elapsed+(Date.now()-startedAt)/1000;$('clock').textContent=fmt(Math.floor(v/60))+'.'+fmt(Math.floor(v%60));},40);$('timerStart').textContent='STOP';}
+function formatStopwatch(seconds){let whole=Math.floor(seconds);let hundredths=Math.floor((seconds-whole)*100);return fmt(Math.floor(whole/60))+':'+fmt(whole%60)+'.'+fmt(hundredths);}
+function showClock(){ $('clock').textContent=formatStopwatch(elapsed);}
+function beginStopwatch(){startedAt=Date.now();timerInt=setInterval(()=>{let v=elapsed+(Date.now()-startedAt)/1000;$('clock').textContent=formatStopwatch(v);},40);$('timerStart').textContent='STOP';}
 async function playStartThenRun(){
  if(timerStarting || timerInt)return;
  timerStarting=true;
@@ -114,6 +116,19 @@ function toggleTimer(){
  if(timerInt){clearInterval(timerInt);timerInt=null;elapsed+=(Date.now()-startedAt)/1000;showClock();$('timerStart').textContent='LANJUT';results.unshift({time:elapsed.toFixed(2),date:new Date().toLocaleString('id-ID')});localStorage.setItem('pbt_results',JSON.stringify(results));renderResults();}
  else if(elapsed===0 && document.querySelector('#startSounds button.active')?.dataset.value!=='Silent'){playStartThenRun();}
  else{beginStopwatch();}
+}
+function resetTimer(){
+ if(timerInt){clearInterval(timerInt);timerInt=null;}
+ if(timerStarting){startAudio.pause();startAudio.currentTime=0;timerStarting=false;}
+ elapsed=0;startedAt=0;showClock();
+ $('timerStart').disabled=false;$('timerStart').textContent='START';
+}
+function resetPractice(){
+ if(pInt){clearInterval(pInt);pInt=null;}
+ pRunning=false;pRound=0;pPhase='ride';pRemaining=ride;
+ $('practiceStart').textContent='START';$('phase').textContent='SIAP LATIHAN';
+ $('practiceClock').textContent=fmt(Math.floor(ride/60))+':'+fmt(ride%60);
+ $('roundText').textContent='Putaran 0/'+rounds;$('bar').style.width='0%';
 }
 function chooseRider(){let n=prompt('Nama pembalap:');if(n)$('rider').innerHTML=n+' <button style="font-size:14px;border:1px solid;border-radius:20px;background:none;padding:8px" onclick="chooseRider()">Ganti</button>';}
 function adjustDelay(v){delay=Math.max(-500,Math.min(500,delay+v));$('delay').textContent=(delay>=0?'+':'')+delay+'ms';$('delay2').textContent=$('delay').textContent;}
