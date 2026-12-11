@@ -43,7 +43,7 @@ nav button{border:0;background:transparent;color:var(--muted);font-size:11px;pad
  <div class="row" style="border-bottom:1px solid var(--line);padding:16px 0;margin-top:10px"><b>Rekam video</b><input id="record" type="checkbox" style="width:24px;height:24px"></div>
  <div class="row" style="padding:13px 0"><span class="small">Bluetooth delay</span><button onclick="adjustDelay(-10)">−</button><b id="delay">+0ms</b><button onclick="adjustDelay(10)">＋</button></div>
  <div class="timer-actions"><button class="primary" id="timerStart" onclick="toggleTimer()">START</button><button class="reset-btn" id="timerReset" onclick="resetTimer()">RESET</button></div>
- <p class="hint">Format stopwatch: menit:detik.perseratus detik. Suara gate diputar sampai selesai, baru stopwatch berjalan. Tombol RESET mengembalikan waktu ke nol.</p>
+ <p class="hint">Format stopwatch: detik.perseratus detik (contoh 02.81). Suara gate diputar sampai selesai, baru stopwatch berjalan. Tombol RESET mengembalikan waktu ke nol.</p>
 </section>
 <section id="practice" class="panel">
  <div class="small">INTERVAL</div><h1>Interval training</h1>
@@ -85,9 +85,9 @@ const startAudio=new Audio('sounds/start.mp3');
 startAudio.preload='auto';
 $('today').textContent=new Date().toLocaleDateString('id-ID',{year:'numeric',month:'2-digit',day:'2-digit'});
 function fmt(n){return String(n).padStart(2,'0')}
-function formatStopwatch(seconds){let whole=Math.floor(seconds);let hundredths=Math.floor((seconds-whole)*100);return fmt(Math.floor(whole/60))+':'+fmt(whole%60)+'.'+fmt(hundredths);}
+function formatStopwatch(seconds){let whole=Math.floor(seconds);let hundredths=Math.floor((seconds-whole)*100);return fmt(whole)+'.'+fmt(hundredths);}
 function showClock(){ $('clock').textContent=formatStopwatch(elapsed);}
-function beginStopwatch(){startedAt=Date.now();timerInt=setInterval(()=>{let v=elapsed+(Date.now()-startedAt)/1000;$('clock').textContent=formatStopwatch(v);},40);$('timerStart').textContent='STOP';}
+function beginStopwatch(){startedAt=performance.now();timerInt=setInterval(()=>{let v=elapsed+(performance.now()-startedAt)/1000;$('clock').textContent=formatStopwatch(v);},10);$('timerStart').textContent='STOP';}
 async function playStartThenRun(){
  if(timerStarting || timerInt)return;
  timerStarting=true;
@@ -113,7 +113,7 @@ async function playStartThenRun(){
 }
 function toggleTimer(){
  if(timerStarting)return;
- if(timerInt){clearInterval(timerInt);timerInt=null;elapsed+=(Date.now()-startedAt)/1000;showClock();$('timerStart').textContent='LANJUT';results.unshift({time:elapsed.toFixed(2),date:new Date().toLocaleString('id-ID')});localStorage.setItem('pbt_results',JSON.stringify(results));renderResults();}
+ if(timerInt){clearInterval(timerInt);timerInt=null;elapsed+=(performance.now()-startedAt)/1000;showClock();$('timerStart').textContent='LANJUT';results.unshift({time:elapsed.toFixed(2),date:new Date().toLocaleString('id-ID')});localStorage.setItem('pbt_results',JSON.stringify(results));renderResults();}
  else if(elapsed===0 && document.querySelector('#startSounds button.active')?.dataset.value!=='Silent'){playStartThenRun();}
  else{beginStopwatch();}
 }
